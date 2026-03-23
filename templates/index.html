@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - EcoEnergy{% endblock %}
+
+{% block content %}
+<!-- Alertas Inteligentes -->
+{% if consumo_atual > 30 %}
+<div class="alert-high">
+    <div class="flex items-center gap-3">
+        <i class="fas fa-exclamation-triangle text-red-500 text-2xl"></i>
+        <div>
+            <h3 class="font-bold text-red-700">Consumo Elevado Detectado</h3>
+            <p class="text-red-600 text-sm">Seu consumo atual ({{ consumo_atual }} kWh) está acima da média.
+                Recomendamos revisar o uso de equipamentos.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Seção de Métricas Principais -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+    <div class="metric-card">
+        <i class="fas fa-bolt text-3xl"></i>
+        <div class="metric-label">Consumo Atual</div>
+        <div class="metric-value">{{ consumo_atual }} kWh</div>
+    </div>
+    <div class="metric-card">
+        <i class="fas fa-cloud text-3xl"></i>
+        <div class="metric-label">Emissão CO₂</div>
+        <div class="metric-value">{{ co2_estimado }} kg</div>
+    </div>
+    <div class="metric-card">
+        <i class="fas fa-leaf text-3xl"></i>
+        <div class="metric-label">Economia Gerada</div>
+        <div class="metric-value">{{ economia_gerada }} kg</div>
+    </div>
+    <div class="metric-card">
+        <i class="fas fa-chart-line text-3xl"></i>
+        <div class="metric-label">Consumo Médio</div>
+        <div class="metric-value">{{ consumo_medio }} kWh</div>
+    </div>
+</div>
+
+<!-- Seção de Gráficos -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+    <!-- Gráfico de Consumo (Linha) -->
+    <div class="card p-6">
+        <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <i class="fas fa-chart-line text-green-500"></i>
+            Consumo nos Últimos 30 Dias
+        </h2>
+        <canvas id="consumoChart"></canvas>
+    </div>
+
+    <!-- Gráfico de Distribuição (Pizza) -->
+    <div class="card p-6">
+        <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <i class="fas fa-pie-chart text-blue-500"></i>
+            Distribuição por Equipamento
+        </h2>
+        <canvas id="distribuicaoChart"></canvas>
+    </div>
+</div>
+
+<!-- Seção de Simulador de Economia -->
+<div class="card p-8 mb-8">
+    <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+        <i class="fas fa-calculator text-green-500"></i>
+        Simulador de Economia
+    </h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <!-- Tipo de Lâmpada -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Tipo de Lâmpada</label>
+            <select id="tipoLampada"
+                class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500">
+                <option value="comum">Lâmpada Comum</option>
+                <option value="led">LED</option>
+            </select>
+        </div>
+
+        <!-- Horas de Ar-condicionado -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Horas de Ar-condicionado/dia</label>
+            <input type="number" id="horasAC" min="0" max="24" value="6"
+                class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500">
+        </div>
+
+        <!-- Horas de Uso -->
+        <div>
+            <label class="block text-sm font-medium mb-2">Horas de Uso Diário</label>
+            <input type="number" id="horasUso" min="0" max="24" value="8"
+                class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:border-green-500">
+        </div>
+    </div>
+
+    <button class="btn-primary w-full md:w-auto" onclick="executarSimulacao()">
+        <i class="fas fa-play mr-2"></i>Simular Economia
+    </button>
+
+    <!-- Resultados da Simulação -->
+    <div id="resultadosSimulacao" style="display: none;" class="mt-8 pt-8 border-t border-gray-300">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="card p-6 text-center">
+                <i class="fas fa-leaf text-green-500 text-3xl mb-3"></i>
+                <p class="text-gray-600 text-sm mb-2">Economia de Energia</p>
+                <p id="economiaKWh" class="text-3xl font-bold text-green-600">0 kWh</p>
+            </div>
+            <div class="card p-6 text-center">
+                <i class="fas fa-cloud text-blue-500 text-3xl mb-3"></i>
+                <p class="text-gray-600 text-sm mb-2">Redução de CO₂</p>
+                <p id="reducaoCO2" class="text-3xl font-bold text-blue-600">0 kg</p>
+            </div>
+            <div class="card p-6 text-center">
+                <i class="fas fa-money-bill text-green-500 text-3xl mb-3"></i>
+                <p class="text-gray-600 text-sm mb-2">Economia Mensal</p>
+                <p id="economiaMonetaria" class="text-3xl font-bold text-green-600">R$ 0</p>
+            </div>
+        </div>
+
+        <!-- Recomendações -->
+        <div id="recomendacoes" class="mt-8"></div>
+    </div>
+</div>
+
+<!-- Seção de Recomendações Gerais -->
+<div class="card p-8">
+    <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+        <i class="fas fa-lightbulb text-yellow-500"></i>
+        Recomendações Personalizadas
+    </h2>
+    <div id="recomendacoesGerais"></div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Variáveis globais
+    let consumoChart, distribuicaoChart;
+
+    // Inicializar gráficos
+    document.addEventListener('DOMContentLoaded', function () {
+        carregarDados();
+        carregarRecomendacoes();
+    });
+
+    function carregarDados() {
+        fetch('/dados')
+            .then(response => response.json())
+            .then(data => {
+                // Gráfico de Consumo (Linha)
+                const ctxConsumo = document.getElementById('consumoChart').getContext('2d');
+                consumoChart = new Chart(ctxConsumo, {
+                    type: 'line',
+                    data: {
+                        labels: data.consumo.map(d => d.data),
+                        datasets: [{
+                            label: 'Consumo (kWh)',
+                            data: data.consumo.map(d => d.consumo),
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#10b981',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                labels: {
+                                    color: document.body.classList.contains('dark-mode') ? '#e2e8f0' : '#1e293b'
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: document.body.classList.contains('dark-mode') ? '#e2e8f0' : '#1e293b'
+                                },
+                                grid: {
+                                    color: document.body.classList.contains('dark-mode') ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    color: document.body.classList.contains('dark-mode') ? '#e2e8f0' : '#1e293b'
+                                },
+                                grid: {
+                                    color: document.body.classList.contains('dark-mode') ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Gráfico de Distribuição (Pizza)
+                const ctxDistribuicao = document.getElementById('distribuicaoChart').getContext('2d');
+                distribuicaoChart = new Chart(ctxDistribuicao, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.distribuicao.map(d => d.equipamento),
+                        datasets: [{
+                            data: data.distribuicao.map(d => d.percentual),
+                            backgroundColor: [
+                                '#10b981',
+                                '#3b82f6',
+                                '#f59e0b',
+                                '#ef4444'
+                            ],
+                            borderColor: document.body.classList.contains('dark-mode') ? '#1e293b' : '#fff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: document.body.classList.contains('dark-mode') ? '#e2e8f0' : '#1e293b',
+                                    padding: 15
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+    }
+
+    function executarSimulacao() {
+        const tipoLampada = document.getElementById('tipoLampada').value;
+        const horasAC = document.getElementById('horasAC').value;
+        const horasUso = document.getElementById('horasUso').value;
+        const consumoBase = { consumo_atual }
+    };
+
+    fetch('/simular', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            tipo_lampada: tipoLampada,
+            horas_ac: horasAC,
+            horas_uso: horasUso,
+            consumo_base: consumoBase
+        })
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.sucesso) {
+                document.getElementById('economiaKWh').textContent = data.economia_kwh + ' kWh';
+                document.getElementById('reducaoCO2').textContent = data.reducao_co2 + ' kg';
+                document.getElementById('economiaMonetaria').textContent = 'R$ ' + data.economia_mensal.toFixed(2);
+
+                // Exibir recomendações
+                let recomendacoesHTML = '';
+                data.recomendacoes.forEach(rec => {
+                    recomendacoesHTML += `
+                    <div class="recommendation-card ${rec.prioridade}">
+                        <div class="flex items-start gap-3">
+                            <span class="text-2xl">${rec.icone}</span>
+                            <div class="flex-1">
+                                <h4 class="font-bold">${rec.titulo}</h4>
+                                <p class="text-sm mt-1">${rec.descricao}</p>
+                                <p class="text-sm font-semibold mt-2 text-green-600">📊 ${rec.impacto}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                });
+                document.getElementById('recomendacoes').innerHTML = recomendacoesHTML;
+                document.getElementById('resultadosSimulacao').style.display = 'block';
+            }
+        });
+
+
+    function carregarRecomendacoes() {
+        const consumoBase = { consumo_atual }
+    };
+    const tipoLampada = 'comum';
+    const horasAC = 6;
+    const horasUso = 8;
+
+    fetch('/simular', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            tipo_lampada: tipoLampada,
+            horas_ac: horasAC,
+            horas_uso: horasUso,
+            consumo_base: consumoBase
+        })
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.sucesso) {
+                let recomendacoesHTML = '';
+                data.recomendacoes.forEach(rec => {
+                    recomendacoesHTML += `
+                    <div class="recommendation-card ${rec.prioridade}">
+                        <div class="flex items-start gap-3">
+                            <span class="text-2xl">${rec.icone}</span>
+                            <div class="flex-1">
+                                <h4 class="font-bold">${rec.titulo}</h4>
+                                <p class="text-sm mt-1">${rec.descricao}</p>
+                                <p class="text-sm font-semibold mt-2 text-green-600">📊 ${rec.impacto}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                });
+                document.getElementById('recomendacoesGerais').innerHTML = recomendacoesHTML;
+            }
+        });
+
+</script>
+{% endblock %}

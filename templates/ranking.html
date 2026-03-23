@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Ranking - EcoEnergy{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-4xl font-bold mb-2 flex items-center gap-3">
+        <i class="fas fa-trophy text-yellow-500"></i>
+        Ranking Sustentável
+    </h1>
+    <p class="text-gray-600">Compare seu consumo de energia com outros usuários e salas</p>
+</div>
+
+<!-- Estatísticas Gerais -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="card p-6 text-center">
+        <i class="fas fa-users text-blue-500 text-3xl mb-3"></i>
+        <p class="text-gray-600 text-sm mb-2">Total de Participantes</p>
+        <p class="text-3xl font-bold">{{ ranking|length }}</p>
+    </div>
+    <div class="card p-6 text-center">
+        <i class="fas fa-leaf text-green-500 text-3xl mb-3"></i>
+        <p class="text-gray-600 text-sm mb-2">Consumo Médio</p>
+        <p class="text-3xl font-bold">{{ "%.1f"|format((ranking|map(attribute='consumo')|sum) / (ranking|length)) }} kWh</p>
+    </div>
+    <div class="card p-6 text-center">
+        <i class="fas fa-cloud text-blue-500 text-3xl mb-3"></i>
+        <p class="text-gray-600 text-sm mb-2">CO₂ Médio</p>
+        <p class="text-3xl font-bold">{{ "%.1f"|format((ranking|map(attribute='co2')|sum) / (ranking|length)) }} kg</p>
+    </div>
+</div>
+
+<!-- Tabela de Ranking -->
+<div class="card p-8">
+    <h2 class="text-2xl font-bold mb-6">Classificação Geral</h2>
+    
+    <div class="space-y-4">
+        {% for item in ranking %}
+        <div class="ranking-item">
+            <div class="flex items-center flex-1">
+                {% if item.posicao == 1 %}
+                <div class="ranking-badge ouro">🥇</div>
+                {% elif item.posicao == 2 %}
+                <div class="ranking-badge prata">🥈</div>
+                {% elif item.posicao == 3 %}
+                <div class="ranking-badge bronze">🥉</div>
+                {% else %}
+                <div class="ranking-badge" style="background-color: #6b7280;">{{ item.posicao }}</div>
+                {% endif %}
+                
+                <div class="flex-1">
+                    <h3 class="font-bold text-lg">{{ item.usuario }}</h3>
+                    <p class="text-sm text-gray-500">
+                        <i class="fas fa-bolt text-yellow-500"></i> {{ item.consumo }} kWh | 
+                        <i class="fas fa-cloud text-blue-500"></i> {{ item.co2 }} kg CO₂
+                    </p>
+                </div>
+            </div>
+            
+            <div class="text-right">
+                <div class="flex items-center gap-2 justify-end mb-2">
+                    <i class="fas fa-star text-yellow-500"></i>
+                    <span class="font-bold text-lg">{{ item.pontos }}</span>
+                </div>
+                <div class="text-xs text-gray-500">pontos</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Informações sobre o Sistema de Pontuação -->
+<div class="card p-8 mt-8">
+    <h2 class="text-2xl font-bold mb-6">Como Funciona o Sistema de Pontuação</h2>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="flex gap-4">
+            <div class="text-3xl">⚡</div>
+            <div>
+                <h3 class="font-bold mb-2">Consumo de Energia</h3>
+                <p class="text-sm text-gray-600">Quanto menor o consumo, mais pontos você ganha. O sistema recompensa a eficiência energética.</p>
+            </div>
+        </div>
+        
+        <div class="flex gap-4">
+            <div class="text-3xl">🌱</div>
+            <div>
+                <h3 class="font-bold mb-2">Redução de CO₂</h3>
+                <p class="text-sm text-gray-600">Cada kg de CO₂ não emitido contribui para sua pontuação e para um planeta mais sustentável.</p>
+            </div>
+        </div>
+        
+        <div class="flex gap-4">
+            <div class="text-3xl">📊</div>
+            <div>
+                <h3 class="font-bold mb-2">Consistência</h3>
+                <p class="text-sm text-gray-600">Manter um consumo baixo consistentemente ao longo do tempo aumenta sua pontuação.</p>
+            </div>
+        </div>
+        
+        <div class="flex gap-4">
+            <div class="text-3xl">🎯</div>
+            <div>
+                <h3 class="font-bold mb-2">Metas Alcançadas</h3>
+                <p class="text-sm text-gray-600">Atingir metas de redução de consumo gera bônus de pontos adicionais.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dicas para Melhorar no Ranking -->
+<div class="card p-8 mt-8 bg-gradient-to-r from-green-50 to-blue-50">
+    <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+        <i class="fas fa-lightbulb text-yellow-500"></i>
+        Dicas para Subir no Ranking
+    </h2>
+    
+    <ul class="space-y-4">
+        <li class="flex items-start gap-3">
+            <span class="text-green-500 font-bold">✓</span>
+            <div>
+                <h4 class="font-bold">Trocar Lâmpadas por LED</h4>
+                <p class="text-sm text-gray-600">Pode reduzir o consumo de iluminação em até 80%</p>
+            </div>
+        </li>
+        <li class="flex items-start gap-3">
+            <span class="text-green-500 font-bold">✓</span>
+            <div>
+                <h4 class="font-bold">Otimizar Ar-condicionado</h4>
+                <p class="text-sm text-gray-600">Usar em horários de pico e manter temperatura em 24-26°C</p>
+            </div>
+        </li>
+        <li class="flex items-start gap-3">
+            <span class="text-green-500 font-bold">✓</span>
+            <div>
+                <h4 class="font-bold">Desligar Equipamentos em Standby</h4>
+                <p class="text-sm text-gray-600">Economiza 5-10% de energia desnecessária</p>
+            </div>
+        </li>
+        <li class="flex items-start gap-3">
+            <span class="text-green-500 font-bold">✓</span>
+            <div>
+                <h4 class="font-bold">Manutenção Regular</h4>
+                <p class="text-sm text-gray-600">Equipamentos bem mantidos consomem menos energia</p>
+            </div>
+        </li>
+    </ul>
+</div>
+
+{% endblock %}
